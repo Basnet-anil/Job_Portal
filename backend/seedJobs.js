@@ -1,0 +1,36 @@
+require('dotenv').config();
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const User = require('./models/User');
+const Job = require('./models/Job');
+
+const jobs = [
+  { title: 'Frontend Developer', company: 'TechCorp', location: 'New York, NY', type: 'Full-time', category: 'Technology', salary: '$80,000 - $100,000', description: 'We are looking for a skilled Frontend Developer to join our team.\n\nResponsibilities:\n- Build responsive web applications using React\n- Collaborate with designers and backend developers\n- Write clean, maintainable code\n\nRequirements:\n- 2+ years of React experience\n- Strong HTML, CSS, JavaScript skills\n- Experience with REST APIs', skills: ['React', 'JavaScript', 'CSS', 'HTML'] },
+  { title: 'Backend Engineer', company: 'DataSoft', location: 'San Francisco, CA', type: 'Full-time', category: 'Technology', salary: '$90,000 - $120,000', description: 'Join our backend team to build scalable APIs and services.\n\nResponsibilities:\n- Design and develop RESTful APIs\n- Optimize database queries\n- Ensure application security\n\nRequirements:\n- 3+ years Node.js experience\n- MongoDB or PostgreSQL knowledge\n- Experience with cloud platforms (AWS/GCP)', skills: ['Node.js', 'MongoDB', 'Express', 'AWS'] },
+  { title: 'UI/UX Designer', company: 'CreativeHub', location: 'Remote', type: 'Remote', category: 'Design', salary: '$70,000 - $90,000', description: 'We need a creative UI/UX Designer to craft beautiful user experiences.\n\nResponsibilities:\n- Create wireframes, prototypes, and mockups\n- Conduct user research and usability testing\n- Work closely with developers\n\nRequirements:\n- Proficiency in Figma or Adobe XD\n- Portfolio of previous work\n- Strong understanding of UX principles', skills: ['Figma', 'Adobe XD', 'Prototyping', 'User Research'] },
+  { title: 'Data Scientist', company: 'AI Ventures', location: 'Boston, MA', type: 'Full-time', category: 'Data & AI', salary: '$100,000 - $130,000', description: 'Looking for a Data Scientist to analyze large datasets and build ML models.\n\nResponsibilities:\n- Develop machine learning models\n- Analyze and visualize data\n- Collaborate with product teams\n\nRequirements:\n- Strong Python and ML skills\n- Experience with TensorFlow or PyTorch\n- Statistics background', skills: ['Python', 'TensorFlow', 'Machine Learning', 'SQL'] },
+  { title: 'DevOps Engineer', company: 'CloudBase', location: 'Austin, TX', type: 'Full-time', category: 'Technology', salary: '$95,000 - $115,000', description: 'We are hiring a DevOps Engineer to manage our cloud infrastructure.\n\nResponsibilities:\n- Manage CI/CD pipelines\n- Monitor and optimize cloud infrastructure\n- Automate deployment processes\n\nRequirements:\n- Experience with Docker and Kubernetes\n- AWS or Azure certification preferred\n- Strong scripting skills', skills: ['Docker', 'Kubernetes', 'AWS', 'CI/CD'] },
+  { title: 'React Native Developer', company: 'MobileFirst', location: 'Remote', type: 'Remote', category: 'Technology', salary: '$75,000 - $95,000', description: 'Build cross-platform mobile apps with React Native.\n\nResponsibilities:\n- Develop iOS and Android apps\n- Integrate with backend APIs\n- Optimize app performance\n\nRequirements:\n- 2+ years React Native experience\n- Knowledge of native modules\n- App Store/Play Store deployment experience', skills: ['React Native', 'JavaScript', 'iOS', 'Android'] },
+  { title: 'Product Manager', company: 'StartupX', location: 'Chicago, IL', type: 'Full-time', category: 'Management', salary: '$85,000 - $110,000', description: 'Lead product development from ideation to launch.\n\nResponsibilities:\n- Define product roadmap and strategy\n- Work with engineering and design teams\n- Analyze user feedback and metrics\n\nRequirements:\n- 3+ years product management experience\n- Strong analytical skills\n- Excellent communication skills', skills: ['Product Strategy', 'Agile', 'Analytics', 'Roadmapping'] },
+  { title: 'Graphic Design Intern', company: 'DesignStudio', location: 'Los Angeles, CA', type: 'Internship', category: 'Design', salary: '$20/hr', description: 'Great opportunity for design students to gain real-world experience.\n\nResponsibilities:\n- Assist senior designers with projects\n- Create social media graphics\n- Support branding initiatives\n\nRequirements:\n- Currently enrolled in design program\n- Basic Photoshop/Illustrator skills\n- Creative mindset', skills: ['Photoshop', 'Illustrator', 'Canva'] },
+  { title: 'Full Stack Developer', company: 'WebWorks', location: 'Seattle, WA', type: 'Full-time', category: 'Technology', salary: '$85,000 - $105,000', description: 'Join our team as a Full Stack Developer working on exciting products.\n\nResponsibilities:\n- Build end-to-end web features\n- Work with React frontend and Node.js backend\n- Participate in code reviews\n\nRequirements:\n- Experience with MERN stack\n- Git proficiency\n- Problem-solving mindset', skills: ['React', 'Node.js', 'MongoDB', 'Express'] },
+  { title: 'Part-time Content Writer', company: 'MediaCo', location: 'Remote', type: 'Part-time', category: 'Marketing', salary: '$25/hr', description: 'Write engaging content for our blog and social media channels.\n\nResponsibilities:\n- Write SEO-optimized blog posts\n- Create social media content\n- Edit and proofread content\n\nRequirements:\n- Excellent English writing skills\n- SEO knowledge\n- Experience with CMS platforms', skills: ['Content Writing', 'SEO', 'WordPress'] },
+  { title: 'Digital Marketing Manager', company: 'GrowthLab', location: 'Miami, FL', type: 'Full-time', category: 'Marketing', salary: '$65,000 - $85,000', description: 'Drive our digital marketing strategy across all channels.\n\nResponsibilities:\n- Manage SEO, SEM, and social media campaigns\n- Analyze campaign performance\n- Grow brand awareness\n\nRequirements:\n- 3+ years digital marketing experience\n- Google Ads & Analytics certified\n- Strong analytical skills', skills: ['SEO', 'Google Ads', 'Social Media', 'Analytics'] },
+  { title: 'Financial Analyst', company: 'FinanceHub', location: 'New York, NY', type: 'Full-time', category: 'Finance', salary: '$75,000 - $95,000', description: 'Analyze financial data and provide insights to support business decisions.\n\nResponsibilities:\n- Prepare financial reports and forecasts\n- Analyze market trends\n- Support budgeting processes\n\nRequirements:\n- Finance or Accounting degree\n- Excel and financial modeling skills\n- CFA preferred', skills: ['Excel', 'Financial Modeling', 'SQL', 'PowerBI'] },
+];
+
+const seed = async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+  let employer = await User.findOne({ role: 'employer' });
+  if (!employer) {
+    const hashed = await bcrypt.hash('employer123', 10);
+    employer = await User.create({ name: 'Demo Employer', email: 'employer@jobportal.com', password: hashed, role: 'employer', companyName: 'Demo Corp', companyDesc: 'A leading tech company.' });
+    console.log('Demo employer created: employer@jobportal.com / employer123');
+  }
+  await Job.deleteMany({});
+  await Job.insertMany(jobs.map(j => ({ ...j, postedBy: employer._id })));
+  console.log(`${jobs.length} jobs seeded!`);
+  process.exit();
+};
+
+seed().catch(err => { console.error(err); process.exit(1); });
